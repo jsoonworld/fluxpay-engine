@@ -12,6 +12,7 @@ import com.fluxpay.engine.infrastructure.idempotency.IdempotencyKeyInvalidExcept
 import com.fluxpay.engine.infrastructure.idempotency.IdempotencyKeyMissingException;
 import com.fluxpay.engine.infrastructure.idempotency.IdempotencyProcessingException;
 import com.fluxpay.engine.infrastructure.tenant.TenantNotFoundException;
+import com.fluxpay.engine.infrastructure.webhook.WebhookSignatureException;
 import com.fluxpay.engine.presentation.dto.ApiResponse;
 import com.fluxpay.engine.presentation.dto.FieldError;
 import lombok.extern.slf4j.Slf4j;
@@ -128,6 +129,12 @@ public class GlobalExceptionHandler {
     public Mono<ResponseEntity<ApiResponse<Void>>> handleIdempotencyProcessing(IdempotencyProcessingException ex) {
         log.warn("Idempotency processing for key {}: {}", ex.getIdempotencyKey(), ex.getMessage());
         return createErrorResponse(ErrorCode.IDEMPOTENCY_PROCESSING);
+    }
+
+    @ExceptionHandler(WebhookSignatureException.class)
+    public Mono<ResponseEntity<ApiResponse<Void>>> handleWebhookSignatureException(WebhookSignatureException ex) {
+        log.warn("Webhook signature verification failed: {}", ex.getMessage());
+        return createErrorResponse(ErrorCode.INVALID_WEBHOOK_SIGNATURE);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
