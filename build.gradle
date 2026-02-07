@@ -65,6 +65,9 @@ dependencies {
 
     // WireMock for PG integration tests
     testImplementation 'org.wiremock:wiremock-standalone:3.3.1'
+
+    // OkHttp MockWebServer for webhook delivery tests
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
 }
 
 tasks.withType(Test) {
