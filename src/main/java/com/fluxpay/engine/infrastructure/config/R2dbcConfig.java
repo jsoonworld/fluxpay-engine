@@ -10,7 +10,10 @@ import org.springframework.transaction.ReactiveTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 @Configuration
-@EnableR2dbcRepositories(basePackages = "com.fluxpay.engine.infrastructure.persistence.repository")
+@EnableR2dbcRepositories(basePackages = {
+    "com.fluxpay.engine.infrastructure.persistence.repository",
+    "com.fluxpay.engine.infrastructure.messaging.outbox"
+})
 @EnableR2dbcAuditing
 @EnableTransactionManagement
 public class R2dbcConfig {
