@@ -4,29 +4,39 @@ import org.springframework.http.HttpStatus;
 
 public enum ErrorCode {
     // Order Errors (ORD_xxx)
-    ORDER_NOT_FOUND("ORD_001", HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다"),
-    ORDER_ALREADY_PROCESSED("ORD_002", HttpStatus.CONFLICT, "이미 처리된 주문입니다"),
-    INVALID_ORDER_STATE("ORD_003", HttpStatus.BAD_REQUEST, "잘못된 주문 상태 전이입니다"),
+    ORDER_NOT_FOUND("ORD_001", HttpStatus.NOT_FOUND, "Order not found"),
+    ORDER_ALREADY_PROCESSED("ORD_002", HttpStatus.CONFLICT, "Order has already been processed"),
+    INVALID_ORDER_STATE("ORD_003", HttpStatus.BAD_REQUEST, "Invalid order state transition"),
 
     // Payment Errors (PAY_xxx)
-    PAYMENT_NOT_FOUND("PAY_001", HttpStatus.NOT_FOUND, "결제를 찾을 수 없습니다"),
-    INVALID_PAYMENT_AMOUNT("PAY_002", HttpStatus.BAD_REQUEST, "잘못된 결제 금액입니다"),
-    PAYMENT_ALREADY_PROCESSED("PAY_003", HttpStatus.CONFLICT, "이미 처리된 결제입니다"),
-    UNSUPPORTED_PAYMENT_METHOD("PAY_004", HttpStatus.UNPROCESSABLE_ENTITY, "지원하지 않는 결제 수단입니다"),
-    PG_CONNECTION_ERROR("PAY_005", HttpStatus.BAD_GATEWAY, "PG 연동 오류가 발생했습니다"),
-    INVALID_PAYMENT_STATE("PAY_006", HttpStatus.BAD_REQUEST, "잘못된 결제 상태 전이입니다"),
+    PAYMENT_NOT_FOUND("PAY_001", HttpStatus.NOT_FOUND, "Payment not found"),
+    INVALID_PAYMENT_AMOUNT("PAY_002", HttpStatus.BAD_REQUEST, "Invalid payment amount"),
+    PAYMENT_ALREADY_PROCESSED("PAY_003", HttpStatus.CONFLICT, "Payment has already been processed"),
+    UNSUPPORTED_PAYMENT_METHOD("PAY_004", HttpStatus.UNPROCESSABLE_ENTITY, "Unsupported payment method"),
+    PG_CONNECTION_ERROR("PAY_005", HttpStatus.BAD_GATEWAY, "Payment gateway connection error"),
+    INVALID_PAYMENT_STATE("PAY_006", HttpStatus.BAD_REQUEST, "Invalid payment state transition"),
+    REFUND_AMOUNT_EXCEEDED("PAY_007", HttpStatus.BAD_REQUEST, "Refund amount exceeds remaining refundable amount"),
+    REFUND_PERIOD_EXPIRED("PAY_008", HttpStatus.BAD_REQUEST, "Refund period has expired"),
+    REFUND_NOT_FOUND("PAY_009", HttpStatus.NOT_FOUND, "Refund not found"),
+    INVALID_REFUND_STATE("PAY_010", HttpStatus.BAD_REQUEST, "Invalid refund state transition"),
+    REFUND_LIMIT_EXCEEDED("PAY_011", HttpStatus.BAD_REQUEST, "Maximum number of partial refunds reached"),
 
     // Validation Errors (VAL_xxx)
-    VALIDATION_FAILED("VAL_001", HttpStatus.BAD_REQUEST, "요청 검증에 실패했습니다"),
+    VALIDATION_FAILED("VAL_001", HttpStatus.BAD_REQUEST, "Request validation failed"),
+    IDEMPOTENCY_KEY_MISSING("VAL_002", HttpStatus.BAD_REQUEST, "X-Idempotency-Key header is required"),
+    IDEMPOTENCY_KEY_INVALID("VAL_003", HttpStatus.BAD_REQUEST, "Invalid idempotency key format (UUID required)"),
+    IDEMPOTENCY_CONFLICT("VAL_004", HttpStatus.UNPROCESSABLE_ENTITY, "Different payload used with the same idempotency key"),
+    IDEMPOTENCY_PROCESSING("VAL_005", HttpStatus.CONFLICT, "Request with the same idempotency key is being processed. Please retry later"),
+    INVALID_WEBHOOK_SIGNATURE("VAL_006", HttpStatus.UNAUTHORIZED, "Invalid webhook signature"),
 
     // Tenant Errors (TNT_xxx)
-    TENANT_HEADER_MISSING("TNT_001", HttpStatus.BAD_REQUEST, "X-Tenant-Id 헤더가 필요합니다"),
-    TENANT_NOT_FOUND("TNT_002", HttpStatus.NOT_FOUND, "알 수 없는 테넌트입니다"),
+    TENANT_HEADER_MISSING("TNT_001", HttpStatus.BAD_REQUEST, "X-Tenant-Id header is required"),
+    TENANT_NOT_FOUND("TNT_002", HttpStatus.NOT_FOUND, "Unknown tenant"),
 
     // System Errors (SYS_xxx)
-    INTERNAL_SERVER_ERROR("SYS_001", HttpStatus.INTERNAL_SERVER_ERROR, "내부 서버 오류가 발생했습니다"),
-    SERVICE_UNAVAILABLE("SYS_002", HttpStatus.SERVICE_UNAVAILABLE, "서비스를 일시적으로 사용할 수 없습니다"),
-    GATEWAY_TIMEOUT("SYS_003", HttpStatus.GATEWAY_TIMEOUT, "외부 서비스 응답 시간 초과");
+    INTERNAL_SERVER_ERROR("SYS_001", HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error"),
+    SERVICE_UNAVAILABLE("SYS_002", HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable"),
+    GATEWAY_TIMEOUT("SYS_003", HttpStatus.GATEWAY_TIMEOUT, "External service response timeout");
 
     private final String code;
     private final HttpStatus httpStatus;

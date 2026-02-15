@@ -43,8 +43,9 @@ dependencies {
     // OpenAPI (Swagger)
     implementation 'org.springdoc:springdoc-openapi-starter-webflux-ui:2.3.0'
 
-    // Actuator
+    // Actuator + Prometheus metrics
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
 
     // Lombok
     compileOnly 'org.projectlombok:lombok'
@@ -65,10 +66,16 @@ dependencies {
 
     // WireMock for PG integration tests
     testImplementation 'org.wiremock:wiremock-standalone:3.3.1'
+
+    // OkHttp MockWebServer for webhook delivery tests
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
 }
 
 tasks.withType(Test) {
     useJUnitPlatform()
+    if (project.hasProperty('excludeIntegrationTests')) {
+        exclude '**/*IntegrationTest*'
+    }
     finalizedBy jacocoTestReport
 }
 

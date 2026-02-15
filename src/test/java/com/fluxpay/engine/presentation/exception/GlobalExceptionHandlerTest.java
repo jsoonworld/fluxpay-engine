@@ -5,6 +5,10 @@ import com.fluxpay.engine.domain.exception.InvalidPaymentStateException;
 import com.fluxpay.engine.domain.exception.OrderNotFoundException;
 import com.fluxpay.engine.domain.exception.PaymentNotFoundException;
 import com.fluxpay.engine.domain.exception.PaymentProcessingException;
+import com.fluxpay.engine.infrastructure.idempotency.IdempotencyConflictException;
+import com.fluxpay.engine.infrastructure.idempotency.IdempotencyKeyInvalidException;
+import com.fluxpay.engine.infrastructure.idempotency.IdempotencyKeyMissingException;
+import com.fluxpay.engine.infrastructure.idempotency.IdempotencyProcessingException;
 import com.fluxpay.engine.infrastructure.tenant.TenantNotFoundException;
 import com.fluxpay.engine.domain.model.order.OrderId;
 import com.fluxpay.engine.domain.model.order.OrderStatus;
@@ -71,7 +75,7 @@ class GlobalExceptionHandlerTest {
             assertThat(body.data()).isNull();
             assertThat(body.error()).isNotNull();
             assertThat(body.error().code()).isEqualTo("VAL_001");
-            assertThat(body.error().message()).isEqualTo("요청 검증에 실패했습니다");
+            assertThat(body.error().message()).isEqualTo("Request validation failed");
             assertThat(body.error().fieldErrors()).hasSize(2);
             assertThat(body.error().fieldErrors())
                 .extracting(FieldError::field)
@@ -123,7 +127,7 @@ class GlobalExceptionHandlerTest {
             assertThat(body.data()).isNull();
             assertThat(body.error()).isNotNull();
             assertThat(body.error().code()).isEqualTo("SYS_001");
-            assertThat(body.error().message()).isEqualTo("내부 서버 오류가 발생했습니다");
+            assertThat(body.error().message()).isEqualTo("Internal server error");
             assertThat(body.error().fieldErrors()).isEmpty();
             assertThat(body.metadata()).isNotNull();
         }
@@ -168,7 +172,7 @@ class GlobalExceptionHandlerTest {
             assertThat(body.data()).isNull();
             assertThat(body.error()).isNotNull();
             assertThat(body.error().code()).isEqualTo("ORD_001");
-            assertThat(body.error().message()).isEqualTo("주문을 찾을 수 없습니다");
+            assertThat(body.error().message()).isEqualTo("Order not found");
             assertThat(body.error().fieldErrors()).isEmpty();
             assertThat(body.metadata()).isNotNull();
         }
@@ -214,7 +218,7 @@ class GlobalExceptionHandlerTest {
             assertThat(body.data()).isNull();
             assertThat(body.error()).isNotNull();
             assertThat(body.error().code()).isEqualTo("PAY_001");
-            assertThat(body.error().message()).isEqualTo("결제를 찾을 수 없습니다");
+            assertThat(body.error().message()).isEqualTo("Payment not found");
             assertThat(body.error().fieldErrors()).isEmpty();
             assertThat(body.metadata()).isNotNull();
         }
@@ -259,7 +263,7 @@ class GlobalExceptionHandlerTest {
             assertThat(body.data()).isNull();
             assertThat(body.error()).isNotNull();
             assertThat(body.error().code()).isEqualTo("ORD_003");
-            assertThat(body.error().message()).isEqualTo("잘못된 주문 상태 전이입니다");
+            assertThat(body.error().message()).isEqualTo("Invalid order state transition");
             assertThat(body.error().fieldErrors()).isEmpty();
             assertThat(body.metadata()).isNotNull();
         }
@@ -304,7 +308,7 @@ class GlobalExceptionHandlerTest {
             assertThat(body.data()).isNull();
             assertThat(body.error()).isNotNull();
             assertThat(body.error().code()).isEqualTo("PAY_006");
-            assertThat(body.error().message()).isEqualTo("잘못된 결제 상태 전이입니다");
+            assertThat(body.error().message()).isEqualTo("Invalid payment state transition");
             assertThat(body.error().fieldErrors()).isEmpty();
             assertThat(body.metadata()).isNotNull();
         }
@@ -348,7 +352,7 @@ class GlobalExceptionHandlerTest {
             assertThat(body.data()).isNull();
             assertThat(body.error()).isNotNull();
             assertThat(body.error().code()).isEqualTo("PAY_005");
-            assertThat(body.error().message()).isEqualTo("PG 연동 오류가 발생했습니다");
+            assertThat(body.error().message()).isEqualTo("Payment gateway connection error");
             assertThat(body.error().fieldErrors()).isEmpty();
             assertThat(body.metadata()).isNotNull();
         }
@@ -393,7 +397,7 @@ class GlobalExceptionHandlerTest {
             assertThat(body.data()).isNull();
             assertThat(body.error()).isNotNull();
             assertThat(body.error().code()).isEqualTo("VAL_001");
-            assertThat(body.error().message()).isEqualTo("요청 검증에 실패했습니다");
+            assertThat(body.error().message()).isEqualTo("Request validation failed");
             assertThat(body.error().fieldErrors()).isEmpty();
             assertThat(body.metadata()).isNotNull();
         }
@@ -422,7 +426,123 @@ class GlobalExceptionHandlerTest {
             assertThat(body.data()).isNull();
             assertThat(body.error()).isNotNull();
             assertThat(body.error().code()).isEqualTo("TNT_001");
-            assertThat(body.error().message()).isEqualTo("X-Tenant-Id 헤더가 필요합니다");
+            assertThat(body.error().message()).isEqualTo("X-Tenant-Id header is required");
+            assertThat(body.error().fieldErrors()).isEmpty();
+            assertThat(body.metadata()).isNotNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("handleIdempotencyKeyMissingException")
+    class HandleIdempotencyKeyMissingException {
+
+        @Test
+        @DisplayName("should return BAD_REQUEST with VAL_002 error code")
+        void shouldHandleIdempotencyKeyMissing() {
+            // Given
+            IdempotencyKeyMissingException exception = new IdempotencyKeyMissingException();
+
+            // When
+            ResponseEntity<ApiResponse<Void>> response = handler.handleIdempotencyKeyMissing(exception).block();
+
+            // Then
+            assertThat(response).isNotNull();
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+            ApiResponse<Void> body = response.getBody();
+            assertThat(body).isNotNull();
+            assertThat(body.success()).isFalse();
+            assertThat(body.data()).isNull();
+            assertThat(body.error()).isNotNull();
+            assertThat(body.error().code()).isEqualTo("VAL_002");
+            assertThat(body.error().message()).isEqualTo("X-Idempotency-Key header is required");
+            assertThat(body.error().fieldErrors()).isEmpty();
+            assertThat(body.metadata()).isNotNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("handleIdempotencyKeyInvalidException")
+    class HandleIdempotencyKeyInvalidException {
+
+        @Test
+        @DisplayName("should return BAD_REQUEST with VAL_003 error code")
+        void shouldHandleIdempotencyKeyInvalid() {
+            // Given
+            IdempotencyKeyInvalidException exception = new IdempotencyKeyInvalidException("not-a-uuid");
+
+            // When
+            ResponseEntity<ApiResponse<Void>> response = handler.handleIdempotencyKeyInvalid(exception).block();
+
+            // Then
+            assertThat(response).isNotNull();
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+            ApiResponse<Void> body = response.getBody();
+            assertThat(body).isNotNull();
+            assertThat(body.success()).isFalse();
+            assertThat(body.data()).isNull();
+            assertThat(body.error()).isNotNull();
+            assertThat(body.error().code()).isEqualTo("VAL_003");
+            assertThat(body.error().message()).isEqualTo("Invalid idempotency key format (UUID required)");
+            assertThat(body.error().fieldErrors()).isEmpty();
+            assertThat(body.metadata()).isNotNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("handleIdempotencyConflictException")
+    class HandleIdempotencyConflictException {
+
+        @Test
+        @DisplayName("should return UNPROCESSABLE_ENTITY with VAL_004 error code")
+        void shouldHandleIdempotencyConflict() {
+            // Given
+            IdempotencyConflictException exception = new IdempotencyConflictException("550e8400-e29b-41d4-a716-446655440000");
+
+            // When
+            ResponseEntity<ApiResponse<Void>> response = handler.handleIdempotencyConflict(exception).block();
+
+            // Then
+            assertThat(response).isNotNull();
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+
+            ApiResponse<Void> body = response.getBody();
+            assertThat(body).isNotNull();
+            assertThat(body.success()).isFalse();
+            assertThat(body.data()).isNull();
+            assertThat(body.error()).isNotNull();
+            assertThat(body.error().code()).isEqualTo("VAL_004");
+            assertThat(body.error().message()).isEqualTo("Different payload used with the same idempotency key");
+            assertThat(body.error().fieldErrors()).isEmpty();
+            assertThat(body.metadata()).isNotNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("handleIdempotencyProcessingException")
+    class HandleIdempotencyProcessingException {
+
+        @Test
+        @DisplayName("should return CONFLICT with VAL_005 error code")
+        void shouldHandleIdempotencyProcessing() {
+            // Given
+            IdempotencyProcessingException exception = new IdempotencyProcessingException("550e8400-e29b-41d4-a716-446655440000");
+
+            // When
+            ResponseEntity<ApiResponse<Void>> response = handler.handleIdempotencyProcessing(exception).block();
+
+            // Then
+            assertThat(response).isNotNull();
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+
+            ApiResponse<Void> body = response.getBody();
+            assertThat(body).isNotNull();
+            assertThat(body.success()).isFalse();
+            assertThat(body.data()).isNull();
+            assertThat(body.error()).isNotNull();
+            assertThat(body.error().code()).isEqualTo("VAL_005");
+            assertThat(body.error().message()).isEqualTo("Request with the same idempotency key is being processed. Please retry later");
             assertThat(body.error().fieldErrors()).isEmpty();
             assertThat(body.metadata()).isNotNull();
         }
