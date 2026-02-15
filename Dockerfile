@@ -22,9 +22,14 @@ RUN ./gradlew build -x test --no-daemon
 FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
 
+# Jolokia agent for JMX metrics exposure via HTTP
+ARG JOLOKIA_VERSION=2.1.2
+ADD https://repo1.maven.org/maven2/org/jolokia/jolokia-agent-jvm/${JOLOKIA_VERSION}/jolokia-agent-jvm-${JOLOKIA_VERSION}-javaagent.jar \
+    /app/jolokia-agent-jvm.jar
+
 # Copy built jar
 COPY --from=builder /app/build/libs/*.jar app.jar
 
-EXPOSE 8080
+EXPOSE 8080 8778
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-javaagent:/app/jolokia-agent-jvm.jar=port=8778,host=0.0.0.0", "-jar", "app.jar"]
